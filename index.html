@@ -191,6 +191,24 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // type once on this phone is sent with every request; without it the script refuses.
 const EXEC_URL = 'https://script.google.com/macros/s/AKfycbyXu2roisGLKakODpgau0jKh9TxaXHcxGsV4C_eT0LXp8CokWhqDv0deoa3i1zubF4Q/exec';
 let CODE = '';
+// The code is kept in two places on this phone (IndexedDB and localStorage);
+// either one is enough to skip the code screen next time.
+async function readCode() {
+  let a = '', b = '';
+  try { a = (await idb('kv', 'readonly', s => s.get('code'))) || ''; } catch (e) {}
+  try { b = localStorage.getItem('send2code') || ''; } catch (e) {}
+  return { code: a || b, idb: !!a, ls: !!b };
+}
+async function keepCode(c) {
+  try { await idb('kv', 'readwrite', s => s.put(c, 'code')); } catch (e) {}
+  try { localStorage.setItem('send2code', c); } catch (e) {}
+}
+async function forgetCode() {
+  try { await idb('kv', 'readwrite', s => s.delete('code')); } catch (e) {}
+  try { localStorage.removeItem('send2code'); } catch (e) {}
+  CODE = '';
+}
+let codeInfo = { idb: false, ls: false, persisted: null };
 async function server(action, payload) {
   let res;
   try {
@@ -205,7 +223,7 @@ async function server(action, payload) {
   let j;
   try { j = await res.json(); } catch (e) { throw new Error('Send2 script did not answer properly (HTTP ' + res.status + ').'); }
   if (!j.ok) {
-    if (j.error === 'bad code') { await idb('kv', 'readwrite', s => s.delete('code')); CODE = ''; }
+    if (j.error === 'bad code') { await forgetCode(); }
     throw new Error(j.error === 'bad code' ? 'The Send2 code was refused. Enter it again.' : j.error || 'refused');
   }
   return j;
@@ -486,7 +504,10 @@ function setupScreen() {
   <p class="muted">Type it once. It stays on this phone and lets the app save photos into your Drive.</p>
   <input class="field" id="codeIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
   <button class="big" data-act="saveCode">Check and save</button>
-  ${view.error ? `<div class="err">${esc(view.error)}</div>` : ''}`;
+  ${view.error ? `<div class="err">${esc(view.error)}</div>` : ''}
+  <p class="muted" style="font-size:13px;margin-top:24px">Check: opened from home screen ${navigator.standalone ? 'yes' : 'no'} ·
+    saved code found ${codeInfo.idb ? 'storage 1 ' : ''}${codeInfo.ls ? 'storage 2' : ''}${!codeInfo.idb && !codeInfo.ls ? 'none' : ''} ·
+    storage kept ${codeInfo.persisted === null ? 'unknown' : codeInfo.persisted ? 'yes' : 'no'}</p>`;
 }
 
 function homeScreen() {
@@ -707,7 +728,7 @@ const actions = {
     CODE = c; view.error = 'Checking…'; render();
     try {
       await server('ping');
-      await idb('kv', 'readwrite', s => s.put(c, 'code'));
+      await keepCode(c);
       view.error = ''; home();
     } catch (e) { CODE = ''; view.error = String(e.message || e); render(); }
   },
@@ -786,7 +807,9 @@ document.addEventListener('contextmenu', e => { if (e.target.closest('[data-hold
   try {
     db = await openDB();
     await load();
-    CODE = (await idb('kv', 'readonly', s => s.get('code'))) || '';
+    const rc = await readCode();
+    CODE = rc.code; codeInfo.idb = rc.idb; codeInfo.ls = rc.ls;
+    try { codeInfo.persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null; } catch (e) {}
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
     render();
   } catch (e) {
