@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Send2>>>">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#121212">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Send2>>></title>
+<style>
+  :root { --ink:#121212; --panel:#1E1E1D; --edge:#3A3A38; --signal:#FFC400;
+          --chalk:#F5F5F0; --muted:#B5B5AD; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; background:var(--ink); color:var(--chalk);
+               font:17px -apple-system, system-ui, sans-serif; }
+  #app { padding:0 20px 40px; max-width:640px; margin:0 auto; }
+  .bar { display:flex; align-items:center; justify-content:space-between; gap:12px;
+         min-height:56px; position:sticky; top:0; background:var(--ink); z-index:5; }
+  .bar .title { font-weight:800; font-size:22px; }
+  .bar button { background:none; border:0; color:var(--signal); font-weight:700;font-size:18px;
+                font-family:inherit; padding:8px 0; }
+  .display { font-weight:900; letter-spacing:-.01em; line-height:1.05; }
+  .muted { color:var(--muted); }
+  .label { font-size:13px; font-weight:800; letter-spacing:.08em; color:var(--muted);
+           text-transform:uppercase; margin:20px 0 8px; }
+  .card { background:var(--panel); border:2px solid var(--edge); border-radius:12px;
+          padding:16px; margin-top:16px; }
+  .card.flag { border-color:var(--signal); }
+  .big { display:flex; align-items:center; justify-content:center; gap:10px; width:100%;
+         min-height:64px; border-radius:10px; border:3px solid var(--signal);
+         background:var(--signal); color:var(--ink); font-weight:800;font-size:20px;
+         font-family:inherit; margin-top:12px; cursor:pointer; text-decoration:none; }
+  .big.outline { background:none; color:var(--signal); }
+  .big:disabled, .big.off { opacity:.4; pointer-events:none; }
+  .hero { display:flex; align-items:center; gap:20px; padding:24px; min-height:168px;
+          border-radius:12px; background:var(--signal); color:var(--ink); width:100%;
+          border:0; text-align:left; font-family:inherit; cursor:pointer; margin-top:8px; }
+  .hero .icon { font-size:52px; }
+  .hero .t { font-size:44px; font-weight:900; line-height:1; }
+  .hero .s { font-size:17px; font-weight:600; margin-top:4px; }
+  .row { display:flex; align-items:center; gap:14px; min-height:80px;
+         border-bottom:2px solid var(--panel); user-select:none; -webkit-user-select:none;
+         -webkit-touch-callout:none; cursor:pointer; }
+  .row .name { font-size:20px; font-weight:700; white-space:nowrap; overflow:hidden;
+               text-overflow:ellipsis; }
+  .row .grow { flex:1; min-width:0; }
+  .pill { font-size:14px; font-weight:700; padding:6px 10px; border-radius:6px;
+          border:2px solid var(--edge); }
+  .pill.on { color:var(--signal); border-color:var(--signal); }
+  input.field { width:100%; min-height:72px; padding:0 20px; border-radius:12px;
+                background:var(--panel); color:var(--chalk); border:3px solid var(--signal);
+                font-weight:700;font-size:26px; font-family:inherit; outline:none; }
+  input.num { min-height:56px; font-size:22px; border-width:2px; border-color:var(--edge);
+              text-transform:uppercase; }
+  .steps { display:flex; gap:6px; margin-top:12px; }
+  .steps div { flex:1; text-align:center; padding:10px; border-radius:8px;
+               border:2px solid var(--edge); font-weight:900; font-size:22px; color:var(--muted); }
+  .steps div.active { border-color:var(--signal); color:var(--chalk); background:var(--panel); }
+  .steps div.done { color:var(--signal); }
+  .finder { position:relative; margin-top:12px; border-radius:12px; background:#1a1a1a;
+            min-height:300px; display:flex; flex-direction:column; align-items:center;
+            justify-content:center; gap:16px; padding:28px; }
+  .finder:before { content:''; position:absolute; inset:28px; pointer-events:none;
+     background:
+      linear-gradient(var(--signal),var(--signal)) top left/44px 5px no-repeat,
+      linear-gradient(var(--signal),var(--signal)) top left/5px 44px no-repeat,
+      linear-gradient(var(--signal),var(--signal)) top right/44px 5px no-repeat,
+      linear-gradient(var(--signal),var(--signal)) top right/5px 44px no-repeat,
+      linear-gradient(var(--signal),var(--signal)) bottom left/44px 5px no-repeat,
+      linear-gradient(var(--signal),var(--signal)) bottom left/5px 44px no-repeat,
+      linear-gradient(var(--signal),var(--signal)) bottom right/44px 5px no-repeat,
+      linear-gradient(var(--signal),var(--signal)) bottom right/5px 44px no-repeat; }
+  .shutter { width:120px; height:120px; border-radius:50%; background:var(--chalk);
+             border:8px solid var(--edge); display:flex; align-items:center;
+             justify-content:center; font-size:40px; cursor:pointer; position:relative; z-index:1; }
+  .shutter.busy { opacity:.4; pointer-events:none; }
+  input[type=file] { display:none; }
+  .mark { position:relative; z-index:1; background:none; border:2px solid var(--signal);
+          color:var(--signal); border-radius:8px; padding:10px 16px; font-weight:700;font-size:17px;
+          font-family:inherit; }
+  .mark.on { background:var(--signal); color:var(--ink); }
+  .controls { display:flex; justify-content:space-between; margin-top:14px; }
+  .controls button { background:none; border:0; color:var(--chalk); font-weight:700;font-size:18px;
+                     font-family:inherit; padding:12px 4px; }
+  .controls button:disabled { opacity:.35; }
+  .stats { display:flex; gap:8px; margin-top:12px; }
+  .stats div { flex:1; text-align:center; background:var(--ink); border-radius:8px; padding:10px 4px; }
+  .stats b { display:block; font-size:28px; font-weight:900; }
+  .stats span { font-size:14px; color:var(--muted); }
+  .thumb { width:56px; height:56px; border-radius:8px; object-fit:cover; background:#222;
+           display:block; }
+  .none { width:56px; height:56px; border-radius:8px; border:2px dashed var(--edge);
+          display:flex; align-items:center; justify-content:center; font-size:12px;
+          color:var(--muted); }
+  .tcap { font-size:11px; color:var(--muted); text-align:center; }
+  progress { width:100%; height:12px; accent-color:var(--signal); }
+  .err { color:var(--signal); font-weight:700; margin-top:10px; }
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.7); display:flex;
+           align-items:flex-end; z-index:20; }
+  .modal .sheet { background:var(--panel); width:100%; padding:20px 20px 32px;
+                  border-radius:16px 16px 0 0; }
+  .viewer { position:fixed; inset:0; background:#000; z-index:30; display:flex;
+            align-items:center; justify-content:center; }
+  .viewer img { max-width:100%; max-height:100%; }
+  .done-icon { font-size:64px; text-align:center; margin-top:24px; }
+  a { color:var(--signal); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="overlay"></div>
+<input type="file" id="cam" accept="image/*" capture="environment">
+
+<script>
+// ---------------------------------------------------------------------------
+// Settings
+const LONG_EDGE = 1600;   // longest side of a saved photo, in pixels
+const QUALITY = 0.7;      // JPEG quality 0–1
+const BATCH = 3;          // photos sent to Drive at the same time
+
+// ---------------------------------------------------------------------------
+// Storage on this phone (IndexedDB). Photos never go to the Photos gallery.
+let db;
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open('send2', 1);
+    r.onupgradeneeded = () => {
+      r.result.createObjectStore('kv');
+      r.result.createObjectStore('photos');
+    };
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+function idb(store, mode, fn) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, mode);
+    const req = fn(tx.objectStore(store));
+    tx.oncomplete = () => resolve(req ? req.result : undefined);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('storage aborted'));
+  });
+}
+const photoKey = (box, name) => box.id + '/' + name;
+// Photos are kept as raw bytes, not as Blobs: Safari can fail to read Blobs back out of storage.
+async function getPhoto(box, name) {
+  const v = await idb('photos', 'readonly', s => s.get(photoKey(box, name)));
+  if (!v) return null;
+  if (v instanceof Blob) return v;
+  return new Blob([v.data], { type: v.type || 'image/jpeg' });
+}
+async function putPhoto(box, name, blob) {
+  const data = await blob.arrayBuffer();
+  return idb('photos', 'readwrite', s => s.put({ type: blob.type, data }, photoKey(box, name)));
+}
+const delPhoto = (box, name) => idb('photos', 'readwrite', s => s.delete(photoKey(box, name)));
+
+let boxes = [];
+async function load() { boxes = (await idb('kv', 'readonly', s => s.get('boxes'))) || []; }
+function save() { return idb('kv', 'readwrite', s => s.put(boxes, 'boxes')); }
+
+// ---------------------------------------------------------------------------
+// Helpers
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c =>
+  ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() :
+  Date.now().toString(16) + Math.random().toString(16).slice(2));
+function slug(text) {
+  let out = Array.from(String(text)).map(c => /[\p{L}\p{N}]/u.test(c) ? c : '-').join('');
+  while (out.includes('--')) out = out.replaceAll('--', '-');
+  return out.replace(/^-+|-+$/g, '');
+}
+function bytes(n) {
+  if (n == null) return '';
+  if (n < 1000) return n + ' bytes';
+  if (n < 1e6) return Math.round(n / 1000) + ' KB';
+  return (n / 1e6).toFixed(1) + ' MB';
+}
+const findBox = id => boxes.find(b => b.id === id);
+const findPart = (box, id) => box && box.parts.find(p => p.id === id);
+const photoCount = box => box.parts.reduce((t, p) => t + (p.partFile ? 1 : 0) + (p.labelFile ? 1 : 0), 0);
+const needsCheckCount = box => box.parts.filter(p => p.needsCheck).length;
+const sizeOnDisk = box => box.parts.reduce((t, p) => t + (p.partSize || 0) + (p.labelSize || 0), 0);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// The page lives on GitHub; Drive and the parts sheet are reached through your
+// Send2 Apps Script (Execute as: Me, Who has access: Anyone). The Send2 code you
+// type once on this phone is sent with every request; without it the script refuses.
+const EXEC_URL = 'https://script.google.com/macros/s/AKfycbyXu2roisGLKakODpgau0jKh9TxaXHcxGsV4C_eT0LXp8CokWhqDv0deoa3i1zubF4Q/exec';
+let CODE = '';
+async function server(action, payload) {
+  let res;
+  try {
+    res = await fetch(EXEC_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ token: CODE, action }, payload || {}))
+    });
+  } catch (e) {
+    throw new Error(navigator.onLine === false ? 'No connection. The phone is offline.' : 'Could not reach your Send2 script.');
+  }
+  let j;
+  try { j = await res.json(); } catch (e) { throw new Error('Send2 script did not answer properly (HTTP ' + res.status + ').'); }
+  if (!j.ok) {
+    if (j.error === 'bad code') { await idb('kv', 'readwrite', s => s.delete('code')); CODE = ''; }
+    throw new Error(j.error === 'bad code' ? 'The Send2 code was refused. Enter it again.' : j.error || 'refused');
+  }
+  return j;
+}
+
+// ---------------------------------------------------------------------------
+// Files, parts and photos (same rules and names as the Xcode app)
+async function addBox(name) {
+  const short = Array.from(crypto.getRandomValues(new Uint8Array(2)))
+    .map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+  const s = slug(name);
+  const box = { id: uid(), name, folder: (s || 'file') + '-' + short,
+                createdAt: new Date().toISOString(), sentAt: null, parts: [] };
+  boxes.push(box);
+  await save();
+  return box;
+}
+async function deleteBox(box) {
+  for (const p of box.parts) {
+    for (const n of [p.partFile, p.labelFile]) if (n) await delPhoto(box, n);
+  }
+  boxes = boxes.filter(b => b.id !== box.id);
+  await save();
+}
+async function addPart(box, number) {
+  const clean = slug(number);
+  let base = clean;
+  if (!base) base = 'unnamed-' + (box.parts.filter(p => !p.number).length + 1);
+  const taken = new Set(box.parts.map(p => p.baseName));
+  if (taken.has(base)) {
+    let n = 2;
+    while (taken.has(base + '-' + n)) n++;
+    base = base + '-' + n;
+  }
+  const part = { id: uid(), number: clean, baseName: base, needsCheck: false,
+                 partFile: null, labelFile: null, partSize: 0, labelSize: 0 };
+  box.parts.push(part);
+  await save();
+  return part;
+}
+async function savePhoto(box, part, kind, blob) {
+  const name = part.baseName + '_' + kind + '.jpg';
+  await putPhoto(box, name, blob);
+  if (kind === 'part') { part.partFile = name; part.partSize = blob.size; }
+  else { part.labelFile = name; part.labelSize = blob.size; }
+  await save();
+}
+async function deletePhoto(box, part, kind) {
+  const name = kind === 'part' ? part.partFile : part.labelFile;
+  if (name) await delPhoto(box, name);
+  if (kind === 'part') { part.partFile = null; part.partSize = 0; }
+  else { part.labelFile = null; part.labelSize = 0; }
+  await save();
+}
+async function deletePart(box, part) {
+  for (const n of [part.partFile, part.labelFile]) if (n) await delPhoto(box, n);
+  box.parts = box.parts.filter(p => p.id !== part.id);
+  await save();
+}
+function manifest(box) {
+  let csv = 'part_number,needs_check,part_photo,label_photo\n';
+  for (const p of box.parts) {
+    csv += `"${p.number}",${p.needsCheck ? 'yes' : 'no'},${p.partFile || ''},${p.labelFile || ''}\n`;
+  }
+  return new Blob([csv], { type: 'text/csv' });
+}
+
+// Shrink a camera photo to LONG_EDGE and save it as JPEG. Safari applies the
+// camera's orientation tag when it loads the image, so the result is upright.
+function shrink(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      const k = Math.min(1, LONG_EDGE / Math.max(w, h));
+      const c = document.createElement('canvas');
+      c.width = Math.round(w * k); c.height = Math.round(h * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => b ? resolve(b) : reject(new Error('could not make JPEG')), 'image/jpeg', QUALITY);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('could not read the photo')); };
+    img.src = url;
+  });
+}
+function toBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1]);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Zip (stored, no compression: JPEGs are already compressed)
+const CRC = (() => { const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function makeZip(box) {
+  const enc = new TextEncoder();
+  const entries = [];
+  let photos = 0;
+  for (const p of box.parts) {
+    for (const n of [p.partFile, p.labelFile]) {
+      if (!n) continue;
+      const b = await getPhoto(box, n);
+      if (b) { entries.push({ name: n, data: new Uint8Array(await b.arrayBuffer()) }); photos++; }
+    }
+  }
+  entries.push({ name: 'manifest.csv', data: new Uint8Array(await manifest(box).arrayBuffer()) });
+  const chunks = [], central = [];
+  let offset = 0;
+  for (const e of entries) {
+    const name = enc.encode(box.folder + '/' + e.name);
+    const crc = crc32(e.data), size = e.data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+    h.setUint16(8, 0, true); h.setUint32(14, crc, true); h.setUint32(18, size, true);
+    h.setUint32(22, size, true); h.setUint16(26, name.length, true);
+    chunks.push(h.buffer, name, e.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true);
+    c.setUint16(8, 0x0800, true); c.setUint32(16, crc, true); c.setUint32(20, size, true);
+    c.setUint32(24, size, true); c.setUint16(28, name.length, true); c.setUint32(42, offset, true);
+    central.push(c.buffer, name);
+    offset += 30 + name.length + size;
+  }
+  const cdSize = central.reduce((t, x) => t + x.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true);
+  end.setUint16(10, entries.length, true); end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  const blob = new Blob([...chunks, ...central, end.buffer], { type: 'application/zip' });
+  return { file: new File([blob], box.folder + '.zip', { type: 'application/zip' }), photos };
+}
+
+// ---------------------------------------------------------------------------
+// Send to Google Drive, then ask Drive what it holds and compare name and size.
+// Photos Drive already holds at the right size are skipped, so Send again
+// only sends what is missing.
+const up = { phase: 'idle', sent: 0, total: 0, msg: '' };
+const busy = () => ['preparing', 'uploading', 'checking'].includes(up.phase);
+function sizesOf(reply) { const m = {}; for (const f of reply.files || []) m[f.name] = f.size; return m; }
+
+let lastError = '';
+async function putItem(item, folderId) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      await server('put', { folderId, name: item.name, mime: item.mime, data: await toBase64(item.blob) });
+      return true;
+    } catch (e) {
+      lastError = item.name + ': ' + String(e && (e.message || e.name) || e);
+      if (attempt < 3) await sleep(attempt * 1000);
+    }
+  }
+  return false;
+}
+async function sendToDrive(box) {
+  view.error = ''; lastError = '';
+  if (photoCount(box) === 0) { view.error = 'Take some photos first.'; return render(); }
+  Object.assign(up, { phase: 'preparing', sent: 0, total: 0, msg: '' }); render();
+  try {
+    const items = [];
+    for (const p of box.parts) {
+      for (const n of [p.partFile, p.labelFile]) {
+        if (!n) continue;
+        const blob = await getPhoto(box, n);
+        if (blob) items.push({ name: n, blob, size: blob.size, mime: 'image/jpeg', isPhoto: true });
+        else lastError = n + ': not found in this phone\'s storage, take it again';
+      }
+    }
+    const man = manifest(box);
+    items.push({ name: 'manifest.csv', blob: man, size: man.size, mime: 'text/csv', isPhoto: false });
+
+    const opened = await server('open', { folder: box.folder });
+    const have = sizesOf(opened);
+    const todo = items.filter(i => have[i.name] !== i.size);
+    up.total = items.length; up.sent = items.length - todo.length; up.phase = 'uploading'; render();
+
+    for (let i = 0; i < todo.length; i += BATCH) {
+      await Promise.all(todo.slice(i, i + BATCH).map(async item => {
+        if (await putItem(item, opened.id)) { up.sent++; render(); }
+      }));
+    }
+
+    up.phase = 'checking'; render();
+    const after = await server('open', { folder: box.folder });
+    const now = sizesOf(after);
+    const photos = items.filter(i => i.isPhoto);
+    const found = photos.filter(p => now[p.name] === p.size).length;
+    const expected = photoCount(box);   // every photo the file lists, even one the phone could not read
+    up.phase = 'idle';
+    if (found === expected) {
+      Object.assign(box, { sentAt: new Date().toISOString(),
+        sealedName: 'Google Drive > Send2 > ' + box.folder, sealedSize: photos.reduce((t, p) => t + p.size, 0),
+        verifiedPhotos: found, howSealed: 'drive', driveURL: after.url || opened.url });
+      try { await server('flag', { folder: box.folder, photos: found }); box.flagged = true; }
+      catch (e) { box.flagged = false; }
+      await save();
+      go({ name: 'sent', boxId: box.id });
+    } else {
+      up.phase = 'failed';
+      up.msg = `${found} of ${expected} photos arrived. Tap Send again. It only sends the missing ones.` +
+        (lastError ? ` (Reason: ${lastError})` : '');
+      render();
+    }
+  } catch (e) {
+    up.phase = 'failed';
+    up.msg = String(e && e.message || e);
+    render();
+  }
+}
+
+async function shareFile(box) {
+  view.error = '';
+  try {
+    const z = await makeZip(box);
+    if (!(navigator.canShare && navigator.canShare({ files: [z.file] }))) {
+      view.error = "This phone can't share a file from here. Use Send to Google Drive.";
+      return render();
+    }
+    await navigator.share({ files: [z.file] });
+    Object.assign(box, { sentAt: new Date().toISOString(), sealedName: z.file.name, sealedSize: z.file.size,
+                         verifiedPhotos: z.photos, howSealed: 'share', driveURL: null });
+    await save();
+    go({ name: 'sent', boxId: box.id });
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    view.error = String(e && e.message || e); render();
+  }
+}
+async function saveFile(box) {
+  view.error = '';
+  try {
+    const z = await makeZip(box);
+    const url = URL.createObjectURL(z.file);
+    const a = document.createElement('a');
+    a.href = url; a.download = z.file.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    Object.assign(box, { sentAt: new Date().toISOString(), sealedName: z.file.name, sealedSize: z.file.size,
+                         verifiedPhotos: z.photos, howSealed: 'files', driveURL: null });
+    await save();
+    go({ name: 'sent', boxId: box.id });
+  } catch (e) {
+    view.error = String(e && e.message || e); render();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Screens
+let stack = [{ name: 'home' }];
+const view = { error: '' };
+const cap = { boxId: null, partId: null, step: 'part', number: '', lastShot: null, busy: false };
+const current = () => stack[stack.length - 1];
+function go(route, replace) {
+  if (route.name === 'capture' && cap.boxId !== route.boxId) {
+    Object.assign(cap, { boxId: route.boxId, partId: null, step: 'part', number: '', lastShot: null });
+  }
+  view.error = '';
+  if (replace === 'reset') stack = [{ name: 'home' }, route];
+  else if (replace === 'only') stack = [route];
+  else stack.push(route);
+  render(); window.scrollTo(0, 0);
+}
+function back() { if (stack.length > 1) stack.pop(); view.error = ''; render(); }
+function home() { stack = [{ name: 'home' }]; render(); }
+
+function bar(title, right = '') {
+  const backBtn = stack.length > 1 ? '<button data-act="back">‹ Back</button>' : '<span></span>';
+  return `<div class="bar">${backBtn}<span class="title">${esc(title)}</span>${right || '<span></span>'}</div>`;
+}
+
+function setupScreen() {
+  return `${bar('Send2>>>')}
+  <div class="display" style="font-size:36px;margin-top:8px">Enter your Send2 code</div>
+  <p class="muted">Type it once. It stays on this phone and lets the app save photos into your Drive.</p>
+  <input class="field" id="codeIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <button class="big" data-act="saveCode">Check and save</button>
+  ${view.error ? `<div class="err">${esc(view.error)}</div>` : ''}`;
+}
+
+function homeScreen() {
+  const list = [...boxes].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return `${bar('Send2>>>')}
+  <button class="hero" data-act="newBox"><span class="icon">📷</span>
+    <span><div class="t">New file</div><div class="s">Photograph parts and labels</div></span></button>
+  <div class="card">
+    <div class="label" style="margin-top:0">How it works</div>
+    <div>1. Start a new file. It holds your photos.</div>
+    <div>2. Type each part number, then photograph the part and its label.</div>
+    <div>3. Tap Done with file, then Send to Google Drive.</div>
+  </div>
+  <div class="label">Your files</div>
+  ${list.length ? '<div class="muted" style="font-size:15px">Press and hold a file to delete it.</div>' :
+    '<div class="muted" style="padding:16px 0">No files yet. Start one above.</div>'}
+  ${list.map(b => `<div class="row" data-act="openBox" data-hold="deleteBox" data-id="${b.id}">
+      <span style="font-size:30px;color:${b.sentAt ? 'var(--muted)' : 'var(--signal)'}">📁</span>
+      <div class="grow"><div class="name">${esc(b.name)}</div>
+        <div class="muted" style="font-size:15px">${b.parts.length} parts${needsCheckCount(b) ? ' · ' + needsCheckCount(b) + ' need check' : ''}</div></div>
+      <span class="pill ${b.sentAt ? '' : 'on'}">${b.sentAt ? 'Done' : 'Working'}</span>
+    </div>`).join('')}
+  <p class="muted" style="font-size:15px;margin-top:24px">🔒 Private on this phone. Photos stay out of the gallery.</p>`;
+}
+
+function newBoxScreen() {
+  return `${bar('New file')}
+  <div class="display" style="font-size:40px;margin-top:8px">Who or what is this for?</div>
+  <p class="muted">Type a name for this file. Your photos are kept under it. Leave it empty to use File 1, File 2 and so on.</p>
+  <div class="label">Reference</div>
+  <input class="field" id="boxName" placeholder="File ${boxes.length + 1}" autocomplete="off">
+  <button class="big" data-act="createBox">Start photographing</button>`;
+}
+
+function captureScreen(box) {
+  const part = findPart(box, cap.partId);
+  const pos = part ? box.parts.indexOf(part) + 1 : box.parts.length + 1;
+  const partDone = cap.step === 'label' || (part && part.partFile);
+  return `${bar('', '<button data-act="doneFile">Done with file</button>')}
+  <div class="display" style="font-size:32px">Part #${pos}</div>
+  <div class="muted">${esc(box.name)} · ${photoCount(box)} photos</div>
+  <input class="field num" id="partNum" placeholder="Part number (optional)" value="${esc(cap.number)}"
+         autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
+  <div class="steps">
+    <div class="${cap.step === 'part' ? 'active' : partDone ? 'done' : ''}">${partDone && cap.step !== 'part' ? '✓ ' : ''}1 Part</div>
+    <div class="${cap.step === 'label' ? 'active' : ''}">2 Label</div>
+  </div>
+  <div class="finder">
+    <div class="shutter ${cap.busy ? 'busy' : ''}" data-act="shoot">📷</div>
+    <div style="position:relative;z-index:1;font-weight:700">${cap.busy ? 'Saving photo…' :
+      'Tap to photograph the ' + (cap.step === 'part' ? 'part' : 'label')}</div>
+    <button class="mark ${part && part.needsCheck ? 'on' : ''}" data-act="toggleCheck">⚑ ${part && part.needsCheck ? 'Marked' : 'Mark to check later'}</button>
+  </div>
+  <div class="controls">
+    <button data-act="redo" ${cap.lastShot ? '' : 'disabled'}>↺ Redo</button>
+    <button data-act="skip">Skip photo ›</button>
+  </div>
+  ${view.error ? `<div class="err">${esc(view.error)}</div>` : ''}`;
+}
+
+function sendScreen(box) {
+  const prog = up.phase === 'preparing' ? 'Getting ready' : up.phase === 'checking' ? 'Checking Drive' :
+    `Sending ${Math.min(up.sent + 1, Math.max(up.total, 1))} of ${up.total}`;
+  const howTitle = box.howSealed === 'drive' ? 'Sent to Drive' : box.howSealed === 'share' ? 'Photos shared' : 'Photos saved';
+  return `${bar('Send photos')}
+  <div class="card flag">
+    <div class="display" style="font-size:28px">📦 ${esc(box.name)}</div>
+    <div class="muted">All photos in one place</div>
+    <div class="stats"><div><b>${box.parts.length}</b><span>parts</span></div>
+      <div><b>${photoCount(box)}</b><span>photos</span></div>
+      <div><b>${bytes(sizeOnDisk(box)) || '0 KB'}</b><span>size</span></div></div>
+    ${needsCheckCount(box) ? `<div style="color:var(--signal);margin-top:10px;font-weight:700">⚑ ${needsCheckCount(box)} marked to check later</div>` : ''}
+  </div>
+  ${busy() ? `<div class="card flag"><progress value="${up.sent}" max="${Math.max(up.total, 1)}"></progress>
+      <div style="margin-top:8px;font-weight:700">${prog}</div>
+      <div class="muted">Keep the app open until it finishes.</div></div>` :
+    `<button class="big" data-act="sendDrive">☁ Send to Google Drive</button>
+     <div class="muted" style="text-align:center;font-size:14px;margin-top:6px">then it checks every photo arrived</div>`}
+  ${up.phase === 'failed' ? `<div class="err">${esc(up.msg)}</div>` : ''}
+  <div class="label">Other ways</div>
+  <button class="big outline ${busy() ? 'off' : ''}" data-act="share">Send photos</button>
+  <button class="big outline ${busy() ? 'off' : ''}" data-act="saveZip">Save to this phone</button>
+  ${view.error ? `<div class="err">${esc(view.error)}</div>` : ''}
+  ${box.sealedName ? `<div class="card flag"><b>✔ ${howTitle}</b>
+      <div>${esc(box.sealedName)}</div><div class="muted">${bytes(box.sealedSize)}</div>
+      <div>${box.verifiedPhotos != null ? `Checked: ${box.verifiedPhotos} of ${photoCount(box)} photos are ${box.howSealed === 'drive' ? 'in Drive' : 'inside the package'}.` : 'Could not check the package.'}</div></div>` : ''}
+  <div class="label">In this file</div>
+  ${box.parts.length ? '<div class="muted" style="font-size:15px">Press and hold a part to delete it.</div>' : '<div class="muted">No parts yet.</div>'}
+  ${box.parts.map((p, i) => `<div class="row" data-hold="deletePart" data-id="${p.id}" style="min-height:76px">
+      ${thumb(box, p.partFile, 'Part')}${thumb(box, p.labelFile, 'Label')}
+      <div class="grow"><div class="name" style="font-size:18px">${p.number ? esc(p.number) : 'Name later'}</div>
+        <div class="muted" style="font-size:14px">#${i + 1}</div></div>
+      ${p.needsCheck ? '<span style="color:var(--signal)">⚑</span>' : ''}
+    </div>`).join('')}
+  <button class="big outline" data-act="home" style="margin-top:24px">Back to home</button>`;
+}
+function thumb(box, file, label) {
+  return file ? `<div><img class="thumb" data-photo="${esc(file)}" data-box="${box.id}" data-act="view" alt=""><div class="tcap">${label}</div></div>`
+              : `<div><div class="none">none</div><div class="tcap">${label}</div></div>`;
+}
+
+function sentScreen(box) {
+  const count = photoCount(box);
+  const checked = box.verifiedPhotos != null && box.verifiedPhotos === count;
+  const title = !checked ? (box.howSealed === 'drive' ? 'Not all photos arrived' : 'Check the package') :
+    box.howSealed === 'drive' ? 'Sent to Drive' : box.howSealed === 'share' ? 'Photos shared' : 'Photos saved';
+  const where = box.howSealed === 'drive' ? 'in your Google Drive' : 'in the package';
+  const note = box.howSealed === 'drive' ? 'Drive was asked what it holds. Every photo name and size was compared.' :
+    box.howSealed === 'share' ? 'Your phone handed the package to the app you chose. Check there that it arrived.' :
+    'This checks the saved package only. It has not been sent anywhere yet.';
+  return `<div class="bar"><span></span><span></span><span></span></div>
+  <div class="done-icon" style="color:${checked ? 'var(--signal)' : 'var(--chalk)'}">${checked ? '✔' : '!'}</div>
+  <div class="display" style="font-size:40px;text-align:center;margin-top:8px">${title}</div>
+  <div class="muted" style="text-align:center">${esc(box.name)}</div>
+  <div class="card">
+    <div><b>${box.verifiedPhotos != null ? `${box.verifiedPhotos} of ${count} photos are ${where}` : 'Could not check the saved package'}</b></div>
+    <div style="margin-top:6px">${esc(box.sealedName || '')}</div>
+    <div class="muted">${bytes(box.sealedSize)}</div>
+    <div class="muted" style="margin-top:6px">${note}</div>
+    ${box.howSealed === 'drive' ? (box.flagged === false
+      ? '<div class="err">Photos are in Drive, but the Photo Review flag could not be set.</div>'
+      : '<div style="margin-top:6px;font-weight:700;color:var(--signal)">Photo Review tab flagged: waiting review.</div>') : ''}
+  </div>
+  ${box.driveURL ? `<a class="big" href="${esc(box.driveURL)}" target="_blank">Open in Drive ↗</a>` : ''}
+  <button class="big outline" data-act="backToFile">Back to file</button>
+  <button class="big outline ${checked ? '' : 'off'}" data-act="deleteSent">Delete file from this phone</button>
+  ${checked ? '' : '<div class="muted" style="text-align:center;margin-top:6px">Delete is locked until the package is checked.</div>'}
+  <button class="big outline" data-act="home">Home</button>`;
+}
+
+// ---------------------------------------------------------------------------
+// Render
+const urlCache = new Map();
+async function fillThumbs() {
+  for (const img of document.querySelectorAll('img[data-photo]')) {
+    const box = findBox(img.dataset.box); if (!box) continue;
+    const key = photoKey(box, img.dataset.photo);
+    if (!urlCache.has(key)) {
+      const blob = await getPhoto(box, img.dataset.photo);
+      if (!blob) continue;
+      urlCache.set(key, URL.createObjectURL(blob));
+    }
+    img.src = urlCache.get(key);
+  }
+}
+function render() {
+  const r = current();
+  const box = r.boxId ? findBox(r.boxId) : null;
+  let html;
+  if (!CODE) html = setupScreen();
+  else if (r.name === 'home') html = homeScreen();
+  else if (r.name === 'newBox') html = newBoxScreen();
+  else if (!box) html = bar('') + '<p style="padding:40px 0">This file is gone.</p>';
+  else if (r.name === 'capture') html = captureScreen(box);
+  else if (r.name === 'send') html = sendScreen(box);
+  else if (r.name === 'sent') html = sentScreen(box);
+  $('app').innerHTML = html;
+  fillThumbs();
+  const num = $('partNum');
+  if (num) num.addEventListener('input', onNumber);
+}
+
+// ---------------------------------------------------------------------------
+// Confirm sheet and photo viewer
+function confirmSheet(title, message, yesLabel, onYes) {
+  $('overlay').innerHTML = `<div class="modal" data-act="closeOverlay"><div class="sheet" onclick="event.stopPropagation()">
+    <div class="display" style="font-size:24px">${esc(title)}</div>
+    <p class="muted">${esc(message)}</p>
+    <button class="big" id="yesBtn">${esc(yesLabel)}</button>
+    <button class="big outline" data-act="closeOverlay">Keep it</button></div></div>`;
+  $('yesBtn').onclick = async () => { $('overlay').innerHTML = ''; await onYes(); };
+}
+function viewer(src) {
+  $('overlay').innerHTML = `<div class="viewer" data-act="closeOverlay"><img src="${src}" alt=""></div>`;
+}
+
+// ---------------------------------------------------------------------------
+// Actions
+async function onNumber(e) {
+  cap.number = e.target.value;
+  const box = findBox(cap.boxId);
+  const part = findPart(box, cap.partId);
+  if (part) { part.number = slug(cap.number); await save(); }
+}
+async function ensurePart(box) {
+  const existing = findPart(box, cap.partId);
+  if (existing) return existing;
+  const part = await addPart(box, cap.number.trim());
+  cap.partId = part.id;
+  return part;
+}
+function nextPart() { Object.assign(cap, { partId: null, step: 'part', number: '' }); }
+
+$('cam').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const box = findBox(cap.boxId); if (!box) return;
+  cap.busy = true; view.error = ''; render();
+  try {
+    const blob = await shrink(file);
+    const part = await ensurePart(box);
+    await savePhoto(box, part, cap.step, blob);
+    urlCache.delete(photoKey(box, part.baseName + '_' + cap.step + '.jpg'));
+    cap.lastShot = { partId: part.id, kind: cap.step };
+    if (cap.step === 'part') cap.step = 'label'; else nextPart();
+  } catch (err) {
+    view.error = 'Photo not saved: ' + String(err && err.message || err);
+  }
+  cap.busy = false; render();
+});
+
+const actions = {
+  back, home,
+  saveCode: async () => {
+    const c = $('codeIn').value.trim();
+    if (!c) return;
+    CODE = c; view.error = 'Checking…'; render();
+    try {
+      await server('ping');
+      await idb('kv', 'readwrite', s => s.put(c, 'code'));
+      view.error = ''; home();
+    } catch (e) { CODE = ''; view.error = String(e.message || e); render(); }
+  },
+  newBox: () => go({ name: 'newBox' }),
+  createBox: async () => {
+    const t = $('boxName').value.trim();
+    const box = await addBox(t || 'File ' + (boxes.length + 1));
+    go({ name: 'capture', boxId: box.id }, 'reset');
+  },
+  openBox: el => { const b = findBox(el.dataset.id); if (b) go({ name: b.sentAt ? 'send' : 'capture', boxId: b.id }); },
+  doneFile: () => go({ name: 'send', boxId: cap.boxId }),
+  shoot: () => { if (!cap.busy) $('cam').click(); },
+  toggleCheck: async () => {
+    const box = findBox(cap.boxId); const part = await ensurePart(box);
+    part.needsCheck = !part.needsCheck; await save(); render();
+  },
+  redo: async () => {
+    const box = findBox(cap.boxId); const last = cap.lastShot; if (!last) return;
+    const part = findPart(box, last.partId);
+    if (part) await deletePhoto(box, part, last.kind);
+    Object.assign(cap, { partId: last.partId, step: last.kind, number: part ? part.number : '', lastShot: null });
+    render();
+  },
+  skip: () => { if (cap.step === 'part') cap.step = 'label'; else nextPart(); render(); },
+  sendDrive: () => { const b = findBox(current().boxId); if (b && !busy()) sendToDrive(b); },
+  share: () => { const b = findBox(current().boxId); if (b) shareFile(b); },
+  saveZip: () => { const b = findBox(current().boxId); if (b) saveFile(b); },
+  view: el => { const b = findBox(el.dataset.box); const k = b && photoKey(b, el.dataset.photo);
+                if (k && urlCache.has(k)) viewer(urlCache.get(k)); },
+  backToFile: () => go({ name: 'send', boxId: current().boxId }, 'reset'),
+  deleteSent: async () => { const b = findBox(current().boxId); if (b) { await deleteBox(b); home(); } },
+  closeOverlay: () => { $('overlay').innerHTML = ''; },
+};
+const holdActions = {
+  deleteBox: el => { const b = findBox(el.dataset.id); if (!b) return;
+    confirmSheet('Delete this file?',
+      `This removes ${b.parts.length} parts and ${photoCount(b)} photos from this phone. It cannot be undone.`,
+      `Delete "${b.name}" and its photos`, async () => { await deleteBox(b); render(); }); },
+  deletePart: el => { const b = findBox(current().boxId); const p = findPart(b, el.dataset.id); if (!p) return;
+    confirmSheet('Delete this part?', 'This removes the part and its photos from this phone. It cannot be undone.',
+      p.number ? `Delete ${p.number} and its photos` : 'Delete this part and its photos',
+      async () => { await deletePart(b, p); render(); }); },
+};
+
+// Taps
+let suppressClick = false;
+document.addEventListener('click', e => {
+  if (suppressClick) { suppressClick = false; e.preventDefault(); return; }
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  e.preventDefault();
+  const fn = actions[el.dataset.act];
+  if (fn) fn(el);
+});
+// Press and hold (0.6 s)
+let holdTimer = null;
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest('[data-hold]');
+  if (!el) return;
+  holdTimer = setTimeout(() => {
+    holdTimer = null; suppressClick = true;
+    if (navigator.vibrate) navigator.vibrate(20);
+    holdActions[el.dataset.hold](el);
+  }, 600);
+});
+['pointerup', 'pointercancel', 'pointerleave', 'pointermove'].forEach(t =>
+  document.addEventListener(t, e => {
+    if (t === 'pointermove' && (Math.abs(e.movementX) + Math.abs(e.movementY) < 6)) return;
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+  }));
+document.addEventListener('contextmenu', e => { if (e.target.closest('[data-hold]')) e.preventDefault(); });
+
+// ---------------------------------------------------------------------------
+// Start
+(async () => {
+  try {
+    db = await openDB();
+    await load();
+    CODE = (await idb('kv', 'readonly', s => s.get('code'))) || '';
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+    render();
+  } catch (e) {
+    $('app').innerHTML = `<p class="err" style="padding:40px 0">Storage on this phone is not available: ${esc(e.message || e)}</p>`;
+  }
+})();
+</script>
+</body>
+</html>
